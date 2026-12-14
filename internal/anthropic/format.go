@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/mil-ad/mods/internal/proto"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -78,11 +78,18 @@ func attachmentBlock(att proto.Attachment) anthropic.ContentBlockParamUnion {
 }
 
 func toProtoMessage(in anthropic.MessageParam) proto.Message {
-	msg := proto.Message{
-		Role: string(in.Role),
+	var msg proto.Message
+	var content []anthropic.ContentBlockParamUnion
+	switch {
+	case in.OfUser != nil:
+		msg.Role = proto.RoleUser
+		content = in.OfUser.Content
+	case in.OfAssistant != nil:
+		msg.Role = proto.RoleAssistant
+		content = in.OfAssistant.Content
 	}
 
-	for _, block := range in.Content {
+	for _, block := range content {
 		if txt := block.OfText; txt != nil {
 			msg.Content += txt.Text
 		}

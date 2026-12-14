@@ -93,6 +93,10 @@ type Model struct {
 	Aliases        []string `yaml:"aliases"`
 	Fallback       string   `yaml:"fallback"`
 	ThinkingBudget int      `yaml:"thinking-budget,omitempty"`
+	// Effort sets Anthropic's output_config.effort (low, medium, high, xhigh,
+	// max). Empty uses mods' default of "low"; "none" omits it, for older
+	// models that reject the parameter.
+	Effort string `yaml:"effort,omitempty"`
 }
 
 // API represents an API endpoint and its models.

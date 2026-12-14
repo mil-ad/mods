@@ -162,21 +162,20 @@ apis:
     base-url: https://api.anthropic.com/v1
     api-key:
     api-key-env: ANTHROPIC_API_KEY
-    models: # https://docs.anthropic.com/en/docs/about-claude/models
-      claude-sonnet-4-20250514:
-        aliases: ["claude-sonnet-4", "sonnet-4"]
-        max-input-chars: 680000
-      claude-opus-4-1-20250805:
-        aliases: ["claude-opus-4.1", "opus-4.1", "opus-4-1", "opus"]
-        max-input-chars: 680000
-      claude-3-7-sonnet-latest:
-        aliases: ["claude3.7-sonnet", "claude-3-7-sonnet", "sonnet-3.7"]
-        max-input-chars: 680000
-      claude-3-7-sonnet-20250219:
-        max-input-chars: 680000
-      claude-3-5-haiku-20241022:
-        aliases: ["claude3.5-haiku", "haiku"]
-        max-input-chars: 680000
+    # https://platform.claude.com/docs/en/about-claude/models/overview
+    # effort: low (mods' default), medium, high, xhigh or max. Higher effort
+    # thinks more before answering, so the first output arrives later.
+    # Use "none" for older models that don't accept the parameter.
+    models:
+      claude-opus-5-5:
+        aliases: ["opus-5.5", "opus"]
+        max-input-chars: 3400000
+      claude-sonnet-5-5:
+        aliases: ["sonnet-5.5", "sonnet"]
+        max-input-chars: 3400000
+      claude-haiku-5-5:
+        aliases: ["haiku-5.5", "haiku"]
+        max-input-chars: 3400000
   cohere:
     base-url: https://api.cohere.com/v1
     models:

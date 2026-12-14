@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
-	"github.com/anthropics/anthropic-sdk-go/packages/ssestream"
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/ssestream"
 	"github.com/mil-ad/mods/internal/proto"
 	"github.com/mil-ad/mods/internal/stream"
 )
@@ -18,7 +18,16 @@ var _ stream.Client = &Client{}
 // Client is a client for the Anthropic API.
 type Client struct {
 	*anthropic.Client
+	effort string
 }
+
+const (
+	// DefaultEffort is the output_config.effort sent when the model config
+	// doesn't set one.
+	DefaultEffort = anthropic.OutputConfigEffortLow
+	// EffortNone omits output_config.effort, for models that don't accept it.
+	EffortNone = "none"
+)
 
 // Request implements stream.Client.
 func (c *Client) Request(ctx context.Context, request proto.Request) stream.Stream {
@@ -31,11 +40,31 @@ func (c *Client) Request(ctx context.Context, request proto.Request) stream.Stre
 		StopSequences: request.Stop,
 	}
 
+	// Thinking tokens count toward max_tokens even when their text isn't
+	// shown, so leave plenty of room. We always stream, so a large value
+	// doesn't risk HTTP timeouts.
 	if request.MaxTokens != nil {
 		body.MaxTokens = *request.MaxTokens
 	} else {
-		body.MaxTokens = 4096
+		body.MaxTokens = 64000
 	}
+
+	// Current models think adaptively by default, at effort "high" on most
+	// of them. At "medium" and above they think before almost every reply,
+	// which delays the first visible token. "low" skips thinking on most
+	// simple requests, which suits a CLI. Raise it per model in the config.
+	// "none" omits the parameter, for older models that reject it.
+	switch effort := c.effort; effort {
+	case EffortNone:
+	case "":
+		body.OutputConfig.Effort = DefaultEffort
+	default:
+		body.OutputConfig.Effort = anthropic.OutputConfigEffort(effort)
+	}
+
+	// Cache the whole prompt prefix (tools, system, history) so continued
+	// conversations and tool loops don't re-process it on every request.
+	body.CacheControl = anthropic.NewCacheControlEphemeralParam()
 
 	// Temperature, TopP, and TopK are not sent to Anthropic: they were removed
 	// from the Messages API for current-generation models (Opus 4.7 / Sonnet 5 /
@@ -60,6 +89,8 @@ type Config struct {
 	BaseURL            string
 	HTTPClient         *http.Client
 	EmptyMessagesLimit uint
+	// Effort is the output_config.effort level; empty means DefaultEffort.
+	Effort string
 }
 
 // DefaultConfig returns the default configuration for the Anthropic API client.
@@ -82,6 +113,7 @@ func New(config Config) *Client {
 	client := anthropic.NewClient(opts...)
 	return &Client{
 		Client: &client,
+		effort: config.Effort,
 	}
 }
 
