@@ -1566,6 +1566,7 @@ func (m *Mods) startCompletionCmd(content string) tea.Cmd {
 				return modsError{err, "Anthropic authentication failed"}
 			}
 			accfg = anthropic.DefaultConfig(key)
+			accfg.Effort = mod.Effort
 			if api.BaseURL != "" {
 				accfg.BaseURL = api.BaseURL
 			}
